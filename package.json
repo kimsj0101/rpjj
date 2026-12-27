@@ -6,7 +6,8 @@
     "dev": "vite --open",
     "build": "tsc --noEmit && vite build",
     "pages": "node tools/serve-pages.mjs",
-    "test": "tsx --test --test-force-exit tests/rules.test.ts tests/net.test.ts",
+    "test": "tsx --test --test-force-exit tests/rules.test.ts tests/play.test.ts tests/net.test.ts",
+    "test:30min": "tsx tests/autoplay.ts",
     "devkey": "node tools/devkey.mjs",
     "check": "node tools/check-secret.mjs",
     "build:test": "vite build --mode testing --outDir dist-test"

@@ -6,14 +6,18 @@ import combat from '../../data/combat.json';
 import party from '../../data/party.json';
 import field from '../../data/field.json';
 import village from '../../data/village.json';
+import quests from '../../data/quests.json';
+import surprise from '../../data/surprise.json';
+import king from '../../data/bosses/goblin-king.json';
 
 export const JOBS = ['검사', '궁수', '마법사', '도적', '치유사'] as const;
 export type Job = (typeof JOBS)[number];
-export const KINDS = ['슬라임', '고블린', '뿔멧돼지', '허수아비'] as const;
+export const KINDS = ['슬라임', '고블린', '뿔멧돼지', '허수아비', '고블린 대장', '황금 슬라임', '보물 고블린', '거대 슬라임', '거대 멧돼지', '고블린 왕'] as const;
 export type Kind = (typeof KINDS)[number];
 export type Combat = Omit<typeof combat, '설명'>;
 export const defaultCombat = (): Combat => { const { 설명: _, ...c } = structuredClone(combat); return c; };
-export { party, field, village, jobs };
+export { party, field, village, jobs, quests, surprise, king };
+export const BOSSES = { '고블린 왕': king } as const; export type BossName = keyof typeof BOSSES;
 
 type Row = (typeof levels)['표'][number];
 export const MAX_LEVEL = levels.최고레벨;
@@ -30,8 +34,8 @@ export function levelRow(level: number): Row {
 export const maxHp = (job: Job, level: number) => Math.round(levelRow(level).체력 * jobs[job].체력배율);
 export const attackPower = (job: Job, level: number) => levelRow(level).공격력 * jobs[job].공격력배율;
 
-type Mon = { 체력배율: number; 공격배율: number; 방어력: number; 속도: number; 크기: number; 알아챔: number; 사거리: number; 신호: number; 틈: number; 밀림: number };
-const dummy: Mon = { 체력배율: 1e6, 공격배율: 0, 방어력: 0, 속도: 0, 크기: 0.5, 알아챔: 0, 사거리: 0, 신호: 1, 틈: 1, 밀림: 0 };
+type Mon = { 체력배율: number; 공격배율: number; 방어력: number; 속도: number; 크기: number; 알아챔: number; 사거리: number; 신호: number; 틈: number; 밀림: number; 경험치: number; 종류: string };
+const dummy: Mon = { 체력배율: 1e6, 공격배율: 0, 방어력: 0, 속도: 0, 크기: 0.5, 알아챔: 0, 사거리: 0, 신호: 1, 틈: 1, 밀림: 0, 경험치: 0, 종류: '' };
 export const mon = (k: Kind): Mon => (k === '허수아비' ? dummy : monsters[k]);
 export const monsterHp = (k: Kind, level: number, c: Combat) => Math.round(levelRow(level).몬스터체력 * mon(k).체력배율 * c.몬스터체력배율);
 /** 피해 = 공격력 × 기술 배율 × 100 ÷ (100 + 방어력) */
