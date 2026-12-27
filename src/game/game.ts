@@ -11,6 +11,7 @@ import { Hero, type Motion } from '../view/hero';
 import { Monsters } from '../view/monsters';
 import { U } from '../view/paint';
 import { Sky } from '../view/sky';
+import { OLD } from '../view/heroes';
 import { Village } from '../view/village';
 import { loadClips } from '../view/skeleton';
 import { DevPanel } from '../dev/panel';
@@ -47,7 +48,7 @@ export class Game {
   }
   /** 화면이 바뀌지 않아도 계산만 확인할 때 쓴다 */
   unlockDev() { this.o.dev = true; this.dev ??= new DevPanel(this); }
-  private hero(color: string) { return this.o.box ? new BoxHero(color, this.scene) : new Hero('검사', this.scene, color); }
+  private hero(color: string) { return this.o.box ? new BoxHero(color, this.scene) : new Hero('검사', this.scene, { ...OLD, c: color }); }
   private sendPose() { const p = this.player; if (this.session.host) this.session.sendPose({ x: p.x, z: p.z, dir: ((p.dir % 6.28319) + 6.28319) % 6.28319, vx: p.vx, vz: p.vz, act: p.act, seq: p.seq, hp: p.hp }); }
   private friends() { const fs = this.session.friends; for (const f of fs.values()) if (!this.av.has(f.id)) { const [name, color] = f.profile.name.split('\u0001'); this.av.set(f.id, { hero: this.hero(color || '#2f5fa8'), m: { x: f.pose?.x ?? START.x, y: 0, z: f.pose?.z ?? START.z, dir: 0, vx: 0, vz: 0, act: 0, seq: 0, actT: 0 }, tag: this.hud.nameTag(name, this.scene), seq: 0 }); this.hud.toast(`${name} 님이 왔어요`); } for (const [id, a] of this.av) if (!fs.has(id)) { a.hero.dispose(); a.tag?.removeFromParent(); this.av.delete(id); } this.hud.party(); }
   warp(x: number, z: number) { this.player.x = x; this.player.z = z; this.player.vx = this.player.vz = 0; this.look.set(x, height(x, z), z); }

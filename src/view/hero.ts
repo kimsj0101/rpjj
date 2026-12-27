@@ -3,7 +3,7 @@ import * as T from 'three';
 import type { Job } from '../rules/data';
 import { ACT, COMBO } from '../rules/moves';
 import { Cape } from './cape';
-import { BODIES, design } from './heroes';
+import { BODIES, type Design, design, OLD, type Style } from './heroes';
 import { paintMat } from './paint';
 import { B, blend, clips, Pose, Rig, rotate, sample, Smoother, UPPER } from './skeleton';
 export interface Motion { x: number; y: number; z: number; dir: number; vx: number; vz: number; act: number; seq: number; actT: number }
@@ -15,15 +15,16 @@ const handQ = (S: 'L' | 'R', grip: T.Vector3, finger: T.Vector3) => { const z = 
 export class Hero {
   group = new T.Group(); rig: Rig; mesh: T.SkinnedMesh; capes: Cape[]; sil = { value: 0 }; fade = { value: 1 }; pose = new Pose(); speed = 0; phase = 0; stepped = 0;
   private tmp = new Pose(); private act2 = new Pose(); private smooth = new Smoother(); private carry = 1; private move = 0; private seq = -1; private wasAct = 0; private leg = 0; private ax = 0; private az = 0; private px = 0; private pz = 0; private t = Math.random() * 3; private run = 0; private bank = 0; private pdir = 0; private lastFoot = 0; private wasRun = false; private brace = 9; braked = 0;
-  constructor(public job: Job, scene: T.Object3D, private color = '') {
-    this.rig = new Rig(BODIES[job]); const d = design(job, color), mat = paintMat({ hasMat: true, silhouette: this.sil, fade: this.fade, key: 'hero', brush: 1.4, rim: 0.5 });
+  private d: Design;
+  constructor(public job: Job, scene: T.Object3D, public style: Style = OLD) {
+    this.rig = new Rig(BODIES[job]); const d = (this.d = design(job, style)), mat = paintMat({ hasMat: true, silhouette: this.sil, fade: this.fade, key: 'hero', brush: 1.4, rim: 0.5 });
     this.mesh = new T.SkinnedMesh(d.geo, mat); this.mesh.add(this.rig.root); this.mesh.bind(this.rig.skeleton, new T.Matrix4()); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.group.add(this.mesh); scene.add(this.group);
     this.capes = d.capes.map(c => { const k = new Cape(c, this.rig, this.sil, this.fade); scene.add(k.mesh); if (job === '검사') k.extra = [['clavL', 'armL', 0.175], ['clavR', 'armR', 0.16]]; if (job === '치유사') { k.legR = 0.24; k.extra = [['clavL', 'armL', 0.12], ['clavR', 'armR', 0.12]]; } return k; });
   }
   dispose() { this.group.removeFromParent(); this.capes.forEach(c => c.mesh.removeFromParent()); }
   set visible(v: boolean) { this.group.visible = v; this.capes.forEach(c => (c.mesh.visible = v)); }
   /** 칼끝과 칼 밑동의 월드 위치(궤적 그리기용) */
-  weapon(tip: T.Vector3, base: T.Vector3) { const d = design(this.job, this.color), h = B.handR, q = new T.Quaternion().fromArray(this.pose.q, h * 4); this.rig.solve(this.pose); for (const [o, s] of [[tip, d.tip], [base, d.base]] as const) o.copy(s).sub(this.rig.rest[h]).applyQuaternion(q).add(this.rig.world[h]).applyMatrix4(this.group.matrixWorld); }
+  weapon(tip: T.Vector3, base: T.Vector3) { const d = this.d, h = B.handR, q = new T.Quaternion().fromArray(this.pose.q, h * 4); this.rig.solve(this.pose); for (const [o, s] of [[tip, d.tip], [base, d.base]] as const) o.copy(s).sub(this.rig.rest[h]).applyQuaternion(q).add(this.rig.world[h]).applyMatrix4(this.group.matrixWorld); }
   update(m: Motion, dt: number) {
     const P = this.pose, job = this.job; this.t += dt; this.speed = Math.hypot(m.vx, m.vz);
     const sd = Math.sin(m.dir), cd = Math.cos(m.dir), lx = m.vx * cd - m.vz * sd, lz = m.vx * sd + m.vz * cd; // 몸 기준 속도: 옆, 앞
