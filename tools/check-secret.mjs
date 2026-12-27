@@ -1,0 +1,6 @@
+// 비밀 열쇠나 비밀번호가 섞였는지 검사한다. 하나라도 있으면 멈춘다.
+import fs from 'node:fs'; import path from 'node:path'; import { execSync } from 'node:child_process';
+const bad = []; const look = f => { if (/devkey\.json$|개발자열쇠|\.env($|\.)|\.pem$/.test(f)) bad.push(f + ' (올리면 안 되는 파일)'); let s; try { if (fs.statSync(f).size > 5e6) return; s = fs.readFileSync(f, 'utf8'); } catch { return; } if (/"d"\s*:\s*"[A-Za-z0-9_-]{40,}"/.test(s) && /"kty"/.test(s)) bad.push(f + ' (비밀 열쇠가 들어 있음)'); if (/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(s) || /\bgh[pousr]_[A-Za-z0-9]{30,}/.test(s)) bad.push(f + ' (비밀 열쇠 또는 토큰)'); };
+let files = []; try { files = execSync('git -c core.quotepath=off ls-files -co --exclude-standard', { encoding: 'utf8' }).split('\n').filter(Boolean); } catch { console.error('깃 저장소가 아니어서 검사하지 못했습니다'); process.exit(1); } files.forEach(look);
+const walk = d => { if (fs.existsSync(d)) for (const e of fs.readdirSync(d, { withFileTypes: true })) e.isDirectory() ? walk(path.join(d, e.name)) : look(path.join(d, e.name)); }; walk('dist');
+if (bad.length) { console.error('멈춤! 올리면 안 되는 것이 섞여 있습니다:\n' + [...new Set(bad)].map(b => '  - ' + b).join('\n')); process.exit(1); } console.log(`비밀 검사 통과 (${files.length}개 파일과 dist)`);

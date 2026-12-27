@@ -1,0 +1,25 @@
+// 개발자 모드의 뼈대: 이동, 몬스터 부르기, 숫자 막대, 세계, 자유 카메라, 살펴보기. F10
+import type { Game } from '../game/game';
+import { type Kind, defaultCombat, village } from '../rules/data';
+import type { Dev } from '../rules/world';
+import { VILLAGE as V } from '../rules/terrain';
+const RANGE: Record<string, [number, number, number]> = { 달리기속도: [3, 12, 0.1], 공격중속도: [0, 1, 0.02], 구르기거리: [2, 9, 0.1], 구르기시간: [0.35, 1.1, 0.01], 구르기무적: [0, 0.6, 0.01], 구르기연속: [1, 6, 1], 구르기회복: [0.3, 3, 0.1], 피해배율: [0.1, 5, 0.05], 치명타확률: [0, 1, 0.01], 치명타배율: [1, 4, 0.1], 멈춤시간: [0, 0.2, 0.005], 세번째멈춤: [0, 0.3, 0.005], 밀리는힘: [0, 16, 0.25], 검거리: [1.5, 6, 0.05], 검각도: [40, 360, 5], 몬스터체력배율: [0.1, 5, 0.05], 몬스터속도배율: [0, 3, 0.05], 몬스터공격배율: [0, 5, 0.05], 경험치배율: [0, 20, 0.25], 다시채움: [5, 120, 5], 동시공격: [1, 8, 1] };
+const el = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
+export class DevPanel {
+  root = el('<aside id="dev" hidden></aside>'); open = false; private live = el('<pre class="live"></pre>'); private inputs = new Map<string, HTMLInputElement>();
+  constructor(private g: Game) {
+    document.getElementById('ui')!.append(this.root); const R = this.root, send = (cmd: Dev) => g.session.ask({ q: 'dev', cmd }); R.append(el('<header>개발자 모드 <small>F10으로 닫기</small></header>'));
+    const sec = (t: string, open = false) => { const d = el(`<details${open ? ' open' : ''}><summary>${t}</summary><div></div></details>`); R.append(d); return d.lastElementChild as HTMLElement; }, btn = (p: HTMLElement, t: string, f: () => void) => { const b = el(`<button type="button">${t}</button>`); b.onclick = () => { f(); b.blur(); }; p.append(b); return b; }, tog = (p: HTMLElement, t: string, f: (v: boolean) => void) => { let on = false; const b = btn(p, t, () => { on = !on; b.classList.toggle('on', on); f(on); }); return b; };
+    const go = sec('이동', true); for (const [n, x, z] of [['시작 언덕', -8, 92], ['밀밭 가운데', 8, 40], ['고블린 무리', -48, 22], ['마을 문', 0, V.z + 44], ...village.표지.filter(l => !['마을 문'].includes(l.이름)).map(l => [l.이름, V.x + l.x, V.z + l.z + 5])] as [string, number, number][]) btn(go, n, () => g.warp(x, z));
+    const mo = sec('몬스터', true), kind = el('<select><option>슬라임</option><option>고블린</option><option>뿔멧돼지</option></select>') as HTMLSelectElement, num = el('<input type="number" min="1" max="40" value="6" title="몇 마리">') as HTMLInputElement, lv = el('<input type="number" min="1" max="20" value="1" title="레벨">') as HTMLInputElement; mo.append(kind, num, el('<i>마리, 레벨</i>'), lv); btn(mo, '내 앞에 부르기', () => { const p = g.player; send({ c: 'spawn', kind: kind.value as Kind, n: +num.value, lv: +lv.value, x: p.x + Math.sin(g.input.yaw) * 7, z: p.z + Math.cos(g.input.yaw) * 7 }); }); btn(mo, '모두 지우기', () => send({ c: 'clear' })); tog(mo, '몬스터 멈추기', v => send({ c: 'freeze', on: v }));
+    const me = sec('나'); tog(me, '무적', v => send({ c: 'god', on: v })); tog(me, '빠르게 달리기', v => { g.player.fast = v ? 3 : 1; }); tog(me, '벽 통과', v => { g.player.ghost = v; }); btn(me, '모두 살리기', () => send({ c: 'healAll' })); for (const n of [1, 5, 10, 20]) btn(me, `${n}레벨`, () => send({ c: 'level', lv: n }));
+    const wo = sec('세계'); for (const [n, t] of [['아침', 0.29], ['낮', 0.42], ['노을', 0.725], ['달밤', 0.95]] as [string, number][]) btn(wo, n, () => send({ c: 'world', time: t })); tog(wo, '시간 멈추기', v => send({ c: 'world', rate: v ? 0 : 1 })); wo.append(el('<i>마을 단계</i>')); for (let i = 0; i < 5; i++) btn(wo, String(i), () => send({ c: 'world', stage: i }));
+    const cam = sec('카메라'); tog(cam, '자유 카메라 (WASD, Q E, Shift)', v => { g.freeCam = v; if (v) { g.input.free = { ...g.camera.position }; } }); tog(cam, '화면 표시 숨기기', v => document.body.classList.toggle('nohud', v)); tog(cam, '맞는 범위 보기', v => { g.showRange = v; });
+    const n = sec('숫자 고치기', true); for (const [k, [a, b, s]] of Object.entries(RANGE)) { const v = (g.combat as unknown as Record<string, number>)[k], r = el(`<label><span>${k}</span><input type="range" min="${a}" max="${b}" step="${s}" value="${v}"><b>${v}</b></label>`), i = r.children[1] as HTMLInputElement; i.oninput = () => { r.children[2].textContent = i.value; send({ c: 'combat', v: { [k]: +i.value } }); }; this.inputs.set(k, i); n.append(r); }
+    btn(n, '처음 값으로', () => send({ c: 'combat', v: defaultCombat() })); btn(n, 'combat.json으로 내보내기', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ 설명: "개발자 모드(F10)의 숫자 막대로 바꿔 보고, 마음에 들면 내보내서 이 파일을 갈아 끼우면 됩니다.", ...g.combat }, null, 2)], { type: 'application/json' })); a.download = 'combat.json'; a.click(); });
+    sec('살펴보기', true).append(this.live);
+  }
+  toggle(v = !this.open) { this.open = v; this.root.hidden = !v; if (v) { document.exitPointerLock(); this.sync(); } }
+  sync() { for (const [k, i] of this.inputs) if (document.activeElement !== i) { const v = String((this.g.combat as unknown as Record<string, number>)[k]); i.value = v; i.nextElementSibling!.textContent = v; } }
+  tick(text: string) { if (this.open) this.live.textContent = text; }
+}

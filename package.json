@@ -1,0 +1,30 @@
+{
+  "name": "rpjj",
+  "version": "0.0.1",
+  "description": "RPJJ: 친구 다섯이 함께하는 판타지 RPG",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "tsc --noEmit && vite build",
+    "pages": "node tools/serve-pages.mjs",
+    "test": "tsx --test --test-force-exit tests/rules.test.ts tests/net.test.ts",
+    "devkey": "node tools/devkey.mjs",
+    "check": "node tools/check-secret.mjs",
+    "build:test": "vite build --mode testing --outDir dist-test"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/gowun-batang": "6.0.0",
+    "@fontsource/gowun-dodum": "6.0.0",
+    "three": "0.188.0",
+    "trystero": "0.27.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "playwright-core": "1.66.1",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  },
+  "private": true
+}
