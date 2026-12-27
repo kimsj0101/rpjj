@@ -61,7 +61,7 @@ export type Dev =
   | { c: 'spawn'; kind: Kind; n: number; x: number; z: number; lv: number }
   | { c: 'clear' } | { c: 'combat'; v: Partial<Combat> } | { c: 'world'; stage?: number; time?: number; rate?: number; weather?: number; pace?: number }
   | { c: 'god'; on: boolean } | { c: 'power'; on: boolean } | { c: 'level'; lv: number } | { c: 'job'; job: Job } | { c: 'healAll' } | { c: 'freeze'; on: boolean }
-  | { c: 'gold'; n: number } | { c: 'item'; id: string; plus: number } | { c: 'gift'; id: string } | { c: 'notice'; text: string } | { c: 'summon' } | { c: 'sup'; k: string } | { c: 'quest'; n: number; s: number }
+  | { c: 'gold'; n: number } | { c: 'item'; id: string; plus: number } | { c: 'gift'; id: string } | { c: 'engrave'; id: string } | { c: 'notice'; text: string } | { c: 'summon' } | { c: 'sup'; k: string } | { c: 'quest'; n: number; s: number }
   | { c: 'raid'; boss: BossName; phase: number } | { c: 'bossHp'; k: number } | { c: 'bossOnly'; k: string } | { c: 'kick'; id: string };
 /** 심판을 넘길 때 필요한 모든 것 */
 export interface Save { t: number; next: number; ms: Monster[]; ps: Player[]; combat: Combat; stage: number; time: number; rate: number; weather: number; pace: number; dead: { g: number; at: number }[]; quest: Quest; sup: Surprise | null; supAt: number; drops: Drop[]; sacks: number[]; lobby: Lobby | null; raid: Raid | null; fresh: boolean; ambush: boolean }
@@ -203,6 +203,7 @@ export class World {
       case 'gold': p.sheet.gold = clampInt(d.n, 0, 9999999); this.tell(p); break;
       case 'item': if (def(d.id)) { add(p.sheet, d.id, clampInt(d.plus, 0, 5)); this.tell(p); } break;
       case 'gift': if (def(d.id)) { for (const q of this.ps.values()) if (q !== p || !many) this.dropFor(q, d.id, q.x, q.z); tellAll(`모두에게 「${def(d.id)!.이름}」을 선물했어요`); } break;
+      case 'engrave': { const q = this.ps.get(d.id), g = q?.sheet.gear.무기; if (q && g) { g.mark = q.name.slice(0, 10); this.tell(q); this.out({ e: 'note', text: `${q.name} 님의 무기에 기념 문장을 새겼어요` }); } break; }
       case 'notice': this.out({ e: 'notice', text: String(d.text).slice(0, 80) }); break;
       case 'summon': this.out({ e: 'warp', ids: [...this.ps.keys()].filter(i => i !== p.id), x: p.x, z: p.z }); tellAll('모두를 곁으로 불렀어요'); break;
       case 'sup': supStart(this, d.k, p); break;

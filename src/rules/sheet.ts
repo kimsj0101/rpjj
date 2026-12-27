@@ -7,7 +7,8 @@ export { items, skills, drops };
 export type Slot = '무기' | '갑옷' | '장신구'; export const SLOTS: Slot[] = ['무기', '갑옷', '장신구'];
 export type Grade = '보통' | '고급' | '희귀' | '전설'; export const GRADES: Grade[] = ['보통', '고급', '희귀', '전설'];
 export interface ItemDef { id: string; 이름: string; 칸: Slot; 직업?: Job; 등급: Grade; 레벨: number; 공격?: number; 방어?: number; 체력?: number; 치명?: number; 속도?: number; 효과?: string; 효과글?: string; 모습: number; 값: number; 떨어짐: string[]; 글: string }
-export interface Item { u: number; id: string; plus: number; lock?: boolean }
+/** mark: 개발자가 새겨 준 기념 이름. 모습만 특별하고 능력은 같다 */
+export interface Item { u: number; id: string; plus: number; lock?: boolean; mark?: string }
 export type SkillKey = 'Q' | 'E' | 'V'; export const SKILL_KEYS: SkillKey[] = ['Q', 'E', 'V'];
 export interface Sheet { gold: number; sk: Record<SkillKey, number>; gear: Record<Slot, Item | null>; bag: Item[]; pot: number; wins: Record<string, number>; pick: number; next: number }
 const LIST = items.목록 as ItemDef[], MAP = new Map(LIST.map(i => [i.id, i]));
@@ -24,7 +25,7 @@ const num = (v: unknown, a: number, b: number, d: number) => { const n = Math.ro
 /** 깨진 저장이나 이상한 값이 와도 쓸 수 있는 모양으로 고친다 */
 export function fixSheet(x: unknown, job: Job): Sheet {
   const o = newSheet(job), s = (x && typeof x === 'object' ? x : {}) as Partial<Sheet>, seen = new Set<number>(); let top = 0;
-  const item = (i: unknown): Item | null => { const q = i as Item; if (!q || typeof q !== 'object' || !MAP.has(q.id)) return null; let u = num(q.u, 1, 1e9, 0); while (!u || seen.has(u)) u = ++top + 100000; seen.add(u); top = Math.max(top, u % 100000); return { u, id: q.id, plus: num(q.plus, 0, items.강화.최고, 0), ...(q.lock ? { lock: true } : {}) }; };
+  const item = (i: unknown): Item | null => { const q = i as Item; if (!q || typeof q !== 'object' || !MAP.has(q.id)) return null; let u = num(q.u, 1, 1e9, 0); while (!u || seen.has(u)) u = ++top + 100000; seen.add(u); top = Math.max(top, u % 100000); return { u, id: q.id, plus: num(q.plus, 0, items.강화.최고, 0), ...(q.lock ? { lock: true } : {}), ...(typeof q.mark === 'string' && q.mark ? { mark: q.mark.replace(/[<>\u0000-\u001f]/g, '').slice(0, 10) } : {}) }; };
   o.gold = num(s.gold, 0, 99999999, items.처음돈); o.pot = num(s.pot, 0, items.물약.최고, items.물약.처음); o.pick = num(s.pick, 0, 99, 0);
   for (const k of SKILL_KEYS) o.sk[k] = num(s.sk?.[k], k === 'Q' ? 1 : 0, skills.최고단계, k === 'Q' ? 1 : 0);
   if (s.gear && typeof s.gear === 'object') for (const k of SLOTS) { const it = item(s.gear[k]); if (it && def(it.id)!.칸 === k) o.gear[k] = it; else if (!it && k === '장신구') o.gear[k] = null; }

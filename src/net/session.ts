@@ -124,7 +124,7 @@ export class Session {
   }
   /** 다른 창을 보느라 심판이 느려지면 게임을 보고 있는 친구에게 넘긴다 */
   private lagCheck(lag: number) { this.slow = this.hidden && lag > 160 ? this.slow + 1 : Math.max(0, this.slow - 1); if (this.slow > 6) { this.slow = 0; this.give('느려져서'); } }
-  give(_why = '', to = [...this.friends.values()].filter(f => !f.hidden && f.direct && now() - f.heard < 2500).sort((a, b) => (a.id < b.id ? -1 : 1))[0]?.id) {
+  give(_why = '', to = [...this.friends.values()].filter(f => !f.hidden && f.direct && !this.fakes.has(f.id) && now() - f.heard < 2500).sort((a, b) => (a.id < b.id ? -1 : 1))[0]?.id) {
     if (!to || !this.isHost || !this.lastSave) return false; this.send(to, { k: 'give', s: this.lastSave, term: this.term + 1 }); return true; }
   private watch() {
     if (this.over || this.isHost || !this.host) return; const quiet = now() - this.lastSnap, gone = !this.friends.has(this.host) || !this.route(this.host);
@@ -134,8 +134,13 @@ export class Session {
     const line = [{ id: this.me, hid: this.hidden }, ...[...this.friends.values()].filter(f => f.id !== this.host && now() - f.heard < 2600).map(f => ({ id: f.id, hid: f.hidden }))].sort((a, b) => +a.hid - +b.hid || (a.id < b.id ? -1 : 1));
     if (now() - this.lostAt >= line.findIndex(p => p.id === this.me) * 700) { const old = this.host, s = this.lastSave; if (s) s.ps = s.ps.filter(p => p.id !== old || this.friends.has(old)); this.become(s, this.term + 1, '방장이 사라짐'); this.onNotice('방장이 바뀌었어요. 그대로 이어서 하면 돼요.'); }
   }
+  /** 혼자서도 여럿인 때를 시험하려고 부르는 가짜 친구(개발자, 내가 방장일 때만) */
+  fakes = new Map<string, Profile>();
+  fake(id: string, p: Profile, sheet: Sheet) { if (!this.isHost || this.people >= party.최대인원) return false; this.fakes.set(id, p); this.friends.set(id, { id, profile: p, pose: null, poseAt: 0, near: new Set(), direct: false, hidden: false, heard: now(), via: '', dev: false }); this.judge?.ask(id, { q: 'join', name: p.name, job: p.job, lv: p.lv, xp: p.xp, sheet }, false); this.changed(); return true; }
+  fakeAsk(id: string, a: Ask) { if (this.isHost && this.fakes.has(id)) this.judge?.ask(id, a, false); }
+  fakeOff() { for (const id of this.fakes.keys()) { this.friends.delete(id); this.judge?.leave(id); } this.fakes.clear(); this.changed(); }
   private beat() { this.all(this.hi('hb')); this.prune(); }
-  private prune() { for (const f of [...this.friends.values()]) { f.direct = this.direct.has(f.id); if ((!f.direct && !this.route(f.id)) || now() - f.heard > (f.hidden ? 70000 : 12000)) { this.friends.delete(f.id); this.judge?.leave(f.id); this.changed(); } } }
+  private prune() { for (const f of [...this.friends.values()]) { if (this.fakes.has(f.id)) { f.heard = now(); continue; } f.direct = this.direct.has(f.id); if ((!f.direct && !this.route(f.id)) || now() - f.heard > (f.hidden ? 70000 : 12000)) { this.friends.delete(f.id); this.judge?.leave(f.id); this.changed(); } } }
   private changed() { this.onFriends(); }
   leave() { if (this.isHost) this.give('나감'); this.over = true; this.timers.forEach(clearInterval); this.judge?.stop(); this.net.leave(); }
 }
