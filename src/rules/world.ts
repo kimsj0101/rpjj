@@ -35,7 +35,7 @@ export type Ev =
   | { e: 'sup'; s: Surprise | null; end?: 'win' | 'late' }
   | { e: 'scene'; k: string; ids: string[] }
   | { e: 'lobby'; l: Lobby | null }
-  | { e: 'raid'; st: string; r: RaidView | null; i?: number; x?: number; z?: number; ms?: number; praise?: { id: string; text: string }[]; loot?: Record<string, string[]>; dev?: boolean }
+  | { e: 'raid'; st: string; r: RaidView | null; i?: number; x?: number; z?: number; ms?: number; at?: number; who?: string[]; praise?: { id: string; text: string }[]; loot?: Record<string, string[]>; dev?: boolean }
   | { e: 'warp'; ids: string[]; x: number; z: number }
   | { e: 'note'; text: string }
   | { e: 'notice'; text: string }
