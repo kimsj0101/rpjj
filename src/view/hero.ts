@@ -13,12 +13,14 @@ const all0 = (n: string) => (/^(thigh|shin)/.test(n) ? 0.4 : /^(foot|toe)/.test(
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** 손 방향: 쥔 것의 축(grip)과 손가락 쪽(finger) */
 const handQ = (S: 'L' | 'R', grip: T.Vector3, finger: T.Vector3) => { const z = grip.clone().normalize(), f = finger.clone().addScaledVector(z, -finger.dot(z)).normalize(), x = S === 'R' ? f.negate() : f, y = new T.Vector3().crossVectors(z, x); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z)); };
+/** 긴 옷을 입는 직업: 옷 주름을 그려 넣는다 */
+const ROBE: Job[] = ['마법사', '치유사'];
 export class Hero {
   group = new T.Group(); rig: Rig; mesh: T.SkinnedMesh; capes: Cape[]; sil = { value: 0 }; fade = { value: 1 }; pose = new Pose(); speed = 0; phase = 0; stepped = 0;
   private tmp = new Pose(); private act2 = new Pose(); private smooth = new Smoother(); private carry = 1; private move = 0; private seq = -1; private wasAct = 0; private leg = 0; private ax = 0; private az = 0; private px = 0; private pz = 0; private t = Math.random() * 3; private run = 0; private bank = 0; private pdir = 0; private lastFoot = 0; private wasRun = false; private brace = 9; braked = 0;
   private d: Design;
   constructor(public job: Job, scene: T.Object3D, public style: Style = OLD) {
-    this.rig = new Rig(BODIES[job]); const d = (this.d = design(job, style)), mat = paintMat({ hasMat: true, silhouette: this.sil, fade: this.fade, key: 'hero', brush: 1.4, rim: 0.5 });
+    this.rig = new Rig(BODIES[job]); const d = (this.d = design(job, style)), mat = paintMat({ hasMat: true, silhouette: this.sil, fade: this.fade, key: 'hero' + (ROBE.includes(job) ? 'R' : ''), brush: 1.4, rim: 0.5, frag: ROBE.includes(job) ? '{ float an_=atan(vObj.x,vObj.z), lo_=smoothstep(1.15,.35,vObj.y)*step(vMat.x,.1), q_=sin(an_*13.+fbm(vec2(an_*2.,vObj.y*1.7))*5.); diffuseColor.rgb*=1.+lo_*(.22*smoothstep(-.2,.9,q_)-.24*smoothstep(.1,-.9,q_)); float w_=fbm(vec2(vObj.x*34.,vObj.y*9.)); diffuseColor.rgb*=.90+.2*w_; }' : undefined });
     this.mesh = new T.SkinnedMesh(d.geo, mat); this.mesh.add(this.rig.root); this.mesh.bind(this.rig.skeleton, new T.Matrix4()); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.group.add(this.mesh); scene.add(this.group);
     this.capes = d.capes.map(c => { const k = new Cape(c, this.rig, this.sil, this.fade); scene.add(k.mesh); if (job === '검사') k.extra = [['clavL', 'armL', 0.175], ['clavR', 'armR', 0.16]]; if (job === '치유사') { k.legR = 0.24; k.extra = [['clavL', 'armL', 0.12], ['clavR', 'armR', 0.12]]; } return k; });
   }

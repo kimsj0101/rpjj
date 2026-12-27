@@ -3,7 +3,7 @@ import type { Game } from '../game/game';
 import { KEYS, keyName } from '../game/input';
 import { download, exportFile } from '../game/save';
 import { clock } from '../game/rank';
-import { bossStage } from '../game/scenes';
+import { bossStage, winStage } from '../game/scenes';
 import { sfx } from '../game/sound';
 import { todo } from '../rules/quest';
 import { better, def, type Item, items, itemStats, points, power, sellPrice, shopList, SKILL_KEYS, skills, SLOTS, stats, upCost } from '../rules/sheet';
@@ -76,7 +76,7 @@ export class Windows {
     const g = this.g, l = this.lob; if (!l) return ''; g.stageCam ??= bossStage(g); const b = BOSSES[l.boss], s = g.session, me = s.me, ok = l.ready.includes(me), card = (id: string, n: string, job: string, lv: number, pw: number) => `<li class="${l.ready.includes(id) ? 'ok' : ''}"><b>${esc(n)}</b><small>${lv}레벨 ${job}, 전투력 ${pw.toLocaleString()}</small><span>${l.ready.includes(id) ? '준비했어요' : '기다리는 중'}</span></li>`;
     return `<div class="who"><small>레이드</small><h2>${b.이름}</h2><p>${b.이야기}</p><dl><dt>권장 레벨</dt><dd class="${g.lv < b.권장레벨 ? 'dn' : ''}">${b.권장레벨}</dd><dt>난이도</dt><dd>${b.난이도}</dd><dt>인원</dt><dd>1명부터 ${6}명</dd></dl><h4>보상</h4><ul>${b.보상.map(t => `<li>${t}</li>`).join('')}</ul></div><div class="ranks"><ul>${card(me, s.profile.name, g.job, g.lv, s.profile.power ?? 0)}${[...s.friends.values()].map(f => card(f.id, f.profile.name, f.profile.job, f.profile.lv, f.profile.power ?? 0)).join('')}</ul><div>${btn(ok ? '준비 풀기' : '준비 완료', `ready:${ok ? 0 : 1}`, 'main huge')}${btn('돌아가기', 'close')}</div><small>${s.people > 1 ? '모두 준비하면 바로 시작합니다' : '혼자서도 도전할 수 있어요. 보스의 힘은 사람 수에 맞춰집니다'}</small></div>`;
   }
-  victory(boss: BossName, ms: number, praise: { name: string; text: string }[], loot: string[]) { const best = ['전설', '희귀', '고급', '보통'].find(k => loot.some(i => def(i)?.등급 === k)) ?? '보통'; this.data = { boss, ms, praise, loot, best }; this.open('win'); }
+  victory(boss: BossName, ms: number, praise: { name: string; text: string }[], loot: string[]) { const best = ['전설', '희귀', '고급', '보통'].find(k => loot.some(i => def(i)?.등급 === k)) ?? '보통'; this.data = { boss, ms, praise, loot, best }; this.open('win'); if (this.g.raid) this.g.stageCam = winStage(this.g); }
   private victoryView() { const d = this.data as { boss: BossName; ms: number; praise: { name: string; text: string }[]; loot: string[] }; return `<small class="t">${BOSSES[d.boss].이름}</small><h2>승리</h2><p class="time">${clock(d.ms)}</p><ul class="praise">${d.praise.map((p, i) => `<li style="--i:${i}"><b>${esc(p.name)}</b>${esc(p.text)}</li>`).join('')}</ul><div class="chest"><button type="button" data-do="chest" aria-label="상자 열기"><span class="lid"></span><span class="base"></span></button><div class="loot">${d.loot.map((id, i) => { const q = def(id)!; return `<div style="--g:${GRADE[q.등급]};--i:${i}"><img src="${itemPic(id)}" alt=""><b>${q.이름}</b><small>${q.등급}${q.효과글 ? `, ${q.효과글}` : ''}</small></div>`; }).join('')}</div></div><footer>${btn('이어서 하기', 'close', 'main')}</footer>`; }
   // ── 사진
   photo(c: HTMLCanvasElement, names: string[]) { this.data = { c, names }; this.open('photo'); }
