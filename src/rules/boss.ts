@@ -32,7 +32,7 @@ export function bossTake(w: World, m: Monster, p: Player | null, d: number, crit
   if (r.hp <= 0) win(w, r);
 }
 function win(w: World, r: Raid) {
-  r.st = 'win'; r.t = 0; r.bombs = []; const k = w.ms.get(r.king)!, b = w.ms.get(r.boar)!; k.st = BS.쓰러짐; k.t = 0; b.st = BS.기절; b.t = 0; for (const m of [...w.ms.values()]) if (m.x > 380 && m.kind === '고블린') { m.hp = 0; m.st = M.쓰러짐; m.t = 0; }
+  r.st = 'win'; r.t = 0; r.bombs = []; const k = w.ms.get(r.king)!, b = w.ms.get(r.boar)!; k.st = BS.쓰러짐; k.t = 0; b.st = BS.기절; b.t = 0; if (Math.hypot(k.x - b.x, k.z - b.z) < K.쓰러진사이) { const a = Math.atan2(ARENA.x - b.x, ARENA.z - b.z); k.x = b.x + Math.sin(a) * K.쓰러진사이; k.z = b.z + Math.cos(a) * K.쓰러진사이; k.dir = a; } for (const m of [...w.ms.values()]) if (m.x > 380 && m.kind === '고블린') { m.hp = 0; m.st = M.쓰러짐; m.t = 0; }
   const loot: Record<string, string[]> = {}, ps = r.who.map(i => w.ps.get(i)).filter((p): p is Player => !!p);
   for (const p of ps) { const o = roll('고블린왕', p.job, K.권장레벨, w.stats(p).fx, w.rnd); p.sheet.wins[r.boss] = (p.sheet.wins[r.boss] ?? 0) + 1; if (p.sheet.wins[r.boss] % 4 === 0) p.sheet.pick++; for (const id of o.items) p.sheet.bag.push({ u: p.sheet.next++, id, plus: 0 }); loot[p.id] = o.items; w.gain(p, K.경험치, true); w.gold(p, o.gold); if (p.hp <= 0) { p.hp = w.maxHp(p); w.out({ e: 'up', id: p.id }); } w.tell(p); }
   tell(w, 'win', { ms: Math.round(r.time * 1000), at: Date.now(), who: ps.map(p => p.id), praise: praise(ps), loot, dev: r.dev });
