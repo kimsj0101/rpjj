@@ -5,3 +5,4 @@ where node >nul 2>nul || (echo Node.js가 필요합니다. https://nodejs.org �
 if not exist node_modules call npm install || (pause & exit /b 1)
 call npm run dev
 pause
+ㅋㅋㅋ ㅎㅎ ㅋ

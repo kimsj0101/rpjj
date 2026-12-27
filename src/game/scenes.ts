@@ -20,7 +20,7 @@ export function peace(): Scene { const X = VILLAGE.x, Z = VILLAGE.z; return { t:
 export function raidIntro(g: Game): Scene { return { t: 0, len: 3.3, text: [], keep: true, small: true, cam: (t, c, L) => { const k = E(0, 3.0, t), b = g.boss(), x = b?.x ?? ARENA.x, z = b?.z ?? ARENA.z - 5, a = mix(0.95, 0.1, k), r = mix(5.6, 13.5, k * k), y = height(ARENA.x, ARENA.z); c.position.set(x + Math.sin(a) * r, y + mix(1.2, 3.6, k), z + Math.cos(a) * r); L.set(x, y + mix(3.6, 2.9, k), z); } }; }
 export function raidWin(g: Game): Scene { return { t: 0, len: 3.6, text: [], keep: true, small: true, cam: (t, c, L) => { const m = g.mobKind('고블린 왕'), x = m?.x ?? ARENA.x, z = m?.z ?? ARENA.z, y = height(x, z), a = 0.5 + t * 0.32; c.position.set(x + Math.sin(a) * 7.5, y + 2.6, z + Math.cos(a) * 7.5); L.set(x, y + 1.3, z); } }; }
 /** 길드 앞에서 찍는 단체 사진 */
-export function photo(x: number, z: number): Scene { return { t: 0, len: 3.4, text: [], keep: true, small: true, cam: (_t, c, L) => { const y = height(x, z); c.position.set(x + 0.5, y + 1.7, z + 8.6); L.set(x, y + 2.35, z); } }; }
+export function photo(x: number, z: number): Scene { return { t: 0, len: 3.4, text: [], keep: true, small: true, cam: (_t, c, L) => { const y = height(x, z); c.position.set(x + 4.3, y + 1.55, z + 5.3); L.set(x - 0.4, y + 1.95, z - 0.5); } }; }
 /** 레이드를 고르는 동안: 보스가 제 땅에서 몸을 크게 움직인다 */
 export function bossStage(g: Game): Scene {
   const mobs = new Monsters(g.scene), seen = new Map<number, Seen>(), X = ARENA.x, Z = ARENA.z - 3, y = height(X, Z), acts: [number, number, number][] = [[0, BS.걷기, 2.6], [2.6, BS.포효, 2.2], [4.8, BS.걷기, 2.2], [7, BS.돌진신호, 1.3], [8.3, BS.걷기, 1.8], [10.1, BS.구르기신호, 1.2], [11.3, BS.걷기, 1.7]]; let roar = false;

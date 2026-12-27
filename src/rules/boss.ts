@@ -43,7 +43,7 @@ export function praise(ps: Player[]) {
   best(p => p.score.살림, n => `쓰러진 친구를 ${n}번 일으켰어요`); best(p => p.score.유인, n => `멧돼지를 풍차로 ${n}번 이끌었어요`); best(p => p.score.조합, n => `친구와 기술을 ${n}번 이어 터뜨렸어요`); best(p => p.score.튕김, n => `공격을 ${n}번 튕겨냈어요`); best(p => p.score.피해, () => '왕을 가장 매섭게 몰아쳤어요'); best(p => 100000 - p.score.맞음, () => '발걸음이 가장 가벼웠어요');
   for (const p of ps) if (left.has(p.id)) out.push({ id: p.id, text: '끝까지 곁을 지켜 준 든든한 친구예요' }); return out;
 }
-function finish(w: World) { const r = w.raid!; clear(w); w.raid = null; w.out({ e: 'raid', st: 'end', r: null }); r.who.forEach((id, i) => { const p = w.ps.get(id); if (!p) return; p.hp = w.maxHp(p); const x = VILLAGE.x + (i - 2) * 1.6, z = VILLAGE.z - 25; p.x = x; p.z = z; w.out({ e: 'warp', ids: [id], x, z }); }); if (w.stage < 1) { w.setStage(1); w.out({ e: 'scene', k: '평화', ids: r.who }); } questRaid(w, r.boss); }
+function finish(w: World) { const r = w.raid!; clear(w); w.raid = null; w.out({ e: 'raid', st: 'end', r: null }); r.who.forEach((id, i) => { const p = w.ps.get(id); if (!p) return; p.hp = w.maxHp(p); const x = VILLAGE.x + (i - 2) * 1.6, z = VILLAGE.z + 11; p.x = x; p.z = z; w.out({ e: 'warp', ids: [id], x, z }); }); if (w.stage < 1) { w.setStage(1); w.out({ e: 'scene', k: '평화', ids: r.who }); } questRaid(w, r.boss); }
 
 export function bossStep(w: World, r: Raid, dt: number) {
   const b = w.ms.get(r.boar), k = w.ms.get(r.king); if (!b || !k) { place(w, r); return; } r.t += dt; b.t += dt; k.t += dt; if (r.st === 'ride' || r.st === 'fallen') r.time += dt; b.hp = k.hp = Math.max(1, (r.hp / r.max) * k.max); if (!r.who.length) return;

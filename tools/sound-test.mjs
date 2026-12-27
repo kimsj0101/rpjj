@@ -1,0 +1,13 @@
+// 모든 효과음과 음악이 실제로 들리는지, 너무 크거나 작지 않은지 잰다. 개발 서버를 켜고: node tools/sound-test.mjs
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: 640, height: 360 } }); let bad = 0; p.on('pageerror', e => { bad++; console.log('ERR', e.message); });
+await p.addInitScript(() => { const c = AudioNode.prototype.connect; AudioNode.prototype.connect = function (d, ...r) { if (d === this.context.destination && !window.__an) { const an = this.context.createAnalyser(); an.fftSize = 8192; c.call(this, an); window.__an = an; } return c.call(this, d, ...r); }; });
+await p.goto('http://localhost:5188/?q=낮음'); await p.waitForFunction(() => document.title === 'ready'); await p.keyboard.press('a'); await p.waitForTimeout(500);
+const r = await p.evaluate(async () => {
+  const S = window.__sfx, M = window.__music, an = () => window.__an, sleep = t => new Promise(r => setTimeout(r, t)), hear = async (f, ms) => { f(); let pk = 0, sum = 0, n = 0, cen = 0; const t = performance.now(), d = new Float32Array(8192), q = new Uint8Array(4096); while (performance.now() - t < ms) { await sleep(40); an().getFloatTimeDomainData(d); let s = 0; for (const v of d) { pk = Math.max(pk, Math.abs(v)); s += v * v; } sum += Math.sqrt(s / d.length); n++; an().getByteFrequencyData(q); let a = 0, w = 0; q.forEach((v, i) => { a += v * i; w += v; }); if (w) cen = Math.max(cen, a / w); } return [pk, sum / n, cen].map(v => +v.toFixed(3)); };
+  const game = M.play.bind(M); M.play('none'); M.play = () => {}; await sleep(1800); const out = { sfx: {}, tune: {} };
+  const args = { hit: [false, false, '살'], swing: [1], boom: ['불'], drop: ['희귀'], zap: [false], cast: [false], step: [true] };
+  for (const k of Object.keys(S)) { out.sfx[k] = await hear(() => S[k](...(args[k] ?? [])), 260); await sleep(120); } for (const m of ['살', '젤리', '쇠', '나무']) { await sleep(500); out.sfx['맞음 ' + m] = await hear(() => S.hit(false, false, m), 260); }
+  for (const [t, s] of [['menu', 0], ['town', 0], ['town', 1], ['field', 0], ['night', 0], ['raid', 0], ['hall', 0]]) { game('none'); await sleep(1500); out.tune[t + s] = await hear(() => game(t, s), 3200); } return out; });
+for (const g of ['sfx', 'tune']) { console.log(g, Object.entries(r[g]).map(([k, v]) => `${k} ${v[0]}/${v[1]}`).join('  ')); for (const [k, v] of Object.entries(r[g])) if (v[0] < 0.004 || v[0] > 1) { bad++; console.log('이상함', k, v); } }
+console.log('맞는 소리 높낮이', ['살', '젤리', '쇠', '나무'].map(m => m + ' ' + r.sfx['맞음 ' + m][2]).join(', ')); console.log(bad ? `문제 ${bad}개` : '소리 통과'); await b.close(); process.exit(bad ? 1 : 0);

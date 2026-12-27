@@ -1,11 +1,11 @@
 // 큰길 퀘스트. 파티가 함께 받고 함께 나아간다. 이야기는 data/quests.json에 있다.
-import { quests } from './data';
+import { field, quests } from './data';
 import { def } from './sheet';
 import { MILL, START } from './terrain';
 import { M, type Monster, type Player, type World } from './world';
 /** n번째 퀘스트(1부터)의 s번째 할 일(0부터), 지금까지 c개 */
 export interface Quest { n: number; s: number; c: number }
-export interface Todo { 종류: string; 대상: string | string[]; 수?: number; 글: string; 곳?: { x: number; z: number }; 사람?: string; 레벨?: number; 경험치: number; 돈: number }
+export interface Todo { 종류: string; 대상: string | string[]; 수?: number; 글: string; 곳?: { x: number; z: number }; 사람?: string; 레벨?: number; 사냥터?: { x: number; z: number; 대상: string[] }; 경험치: number; 돈: number }
 export const LAST = quests.큰길.length;
 export const todo = (q: Quest): Todo | null => (quests.큰길[q.n - 1]?.할일[q.s] as Todo | undefined) ?? null;
 const is = (t: Todo | null, k: string, v?: string): t is Todo => !!t && t.종류 === k && (v === undefined || t.대상 === v || (Array.isArray(t.대상) && t.대상.includes(v)));
@@ -27,6 +27,14 @@ export function questGrab(w: World, p: Player, i: number) { const t = todo(w.que
 export function questClimb(w: World, p: Player) { const t = todo(w.quest); if (!is(t, '오르기') || Math.hypot(p.x - MILL.x, p.z - MILL.z) > 8) return; w.out({ e: 'scene', k: '풍차위', ids: [...w.ps.values()].filter(q => Math.hypot(q.x - MILL.x, q.z - MILL.z) < 60).map(q => q.id) }); advance(w); }
 export function questRaid(w: World, boss: string) { const t = todo(w.quest); if (is(t, '레이드', boss)) advance(w); }
 /** 처음 언덕을 내려오면 슬라임 떼가 밀밭에서 튀어나온다 */
+/** 지금 사냥할 곳과 상대. 레이드 앞에서 레벨이 모자라면 힘을 기를 사냥터 */
+export function huntAt(q: Quest, lv: number): { x: number; z: number; 대상: string[] } | null { const t = todo(q); if (t?.종류 === '잡기' && t.곳) return { ...t.곳, 대상: [t.대상].flat() }; return t?.사냥터 && (t.레벨 ?? 0) > lv ? t.사냥터 : null; }
+/** 잡아야 할 상대가 그 근처에 하나도 없으면(먼저 다 잡아 버렸으면) 사람이 곁에 있어도 곧 다시 나온다 */
+function restock(w: World) {
+  if (!w.dead.length) return; const o = huntAt(w.quest, Math.min(...[...w.ps.values()].map(p => p.lv))); if (!o) return; for (const m of w.ms.values()) if (m.st !== M.쓰러짐 && o.대상.includes(m.kind) && Math.hypot(m.x - o.x, m.z - o.z) < quests.다시부르기.둘레) return;
+  for (const d of w.dead) { const g = field.무리[d.g]; if (!d.now && o.대상.includes(g.종류) && Math.hypot(g.x - o.x, g.z - o.z) < quests.다시부르기.둘레) { d.now = true; d.at = Math.min(d.at, w.t + quests.다시부르기.기다림); } }
+}
 export function questStep(w: World) {
+  restock(w);
   if (w.ambush || w.quest.n !== 1 || w.quest.s !== 0) return; for (const p of w.ps.values()) if (p.x < 200 && p.z < START.z - 17 && p.z > 0) { w.ambush = true; const d = Math.atan2(5 - p.x, 50 - p.z); for (let i = 0; i < 6; i++) { const a = d + (i - 2.5) * 0.42, r = 7.5 + (i % 2) * 2, m = w.spawn('슬라임', p.x + Math.sin(a) * r, p.z + Math.cos(a) * r, 1); m.target = p.id; m.threat[p.id] = 0; m.st = M.알아챔; m.t = -0.35 - i * 0.12; m.dir = a + Math.PI; } w.out({ e: 'scene', k: '첫슬라임', ids: [p.id] }); return; }
 }

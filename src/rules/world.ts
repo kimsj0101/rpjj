@@ -64,7 +64,7 @@ export type Dev =
   | { c: 'gold'; n: number } | { c: 'item'; id: string; plus: number } | { c: 'gift'; id: string } | { c: 'engrave'; id: string } | { c: 'notice'; text: string } | { c: 'summon' } | { c: 'sup'; k: string } | { c: 'quest'; n: number; s: number }
   | { c: 'raid'; boss: BossName; phase: number } | { c: 'bossHp'; k: number } | { c: 'bossOnly'; k: string } | { c: 'kick'; id: string };
 /** 심판을 넘길 때 필요한 모든 것 */
-export interface Save { t: number; next: number; ms: Monster[]; ps: Player[]; combat: Combat; stage: number; time: number; rate: number; weather: number; pace: number; dead: { g: number; at: number }[]; quest: Quest; sup: Surprise | null; supAt: number; drops: Drop[]; sacks: number[]; lobby: Lobby | null; raid: Raid | null; fresh: boolean; ambush: boolean }
+export interface Save { t: number; next: number; ms: Monster[]; ps: Player[]; combat: Combat; stage: number; time: number; rate: number; weather: number; pace: number; dead: { g: number; at: number; now?: boolean }[]; quest: Quest; sup: Surprise | null; supAt: number; drops: Drop[]; sacks: number[]; lobby: Lobby | null; raid: Raid | null; fresh: boolean; ambush: boolean }
 
 const TAU = Math.PI * 2;
 export const turn = (a: number, b: number, k: number) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * k; };
@@ -74,7 +74,7 @@ export const isBoss = (k: Kind) => k === '거대 멧돼지' || k === '고블린 
 
 export class World {
   t = 0; next = 1; ms = new Map<number, Monster>(); ps = new Map<string, Player>(); combat = defaultCombat();
-  stage = 0; time = 0.3; rate = 1; weather = 0; pace = 1; dead: { g: number; at: number }[] = []; events: Ev[] = []; god = new Set<string>(); mighty = new Set<string>(); frozen = false;
+  stage = 0; time = 0.3; rate = 1; weather = 0; pace = 1; dead: { g: number; at: number; now?: boolean }[] = []; events: Ev[] = []; god = new Set<string>(); mighty = new Set<string>(); frozen = false;
   quest: Quest = { n: 1, s: 0, c: 0 }; sup: Surprise | null = null; supAt = 1e9; drops: Drop[] = []; sacks: number[] = []; lobby: Lobby | null = null; raid: Raid | null = null; zones: Zone[] = []; fresh = true; ambush = false; bossOnly = '';
   solid = solids(0);
   constructor(save?: Save, public rnd: () => number = Math.random) { if (save) this.restore(save); }
@@ -219,7 +219,7 @@ export class World {
     dt *= this.pace; if (!dt) return; this.t += dt; this.time = (this.time + (dt * this.rate) / (24 * 60)) % 1;
     if (this.dead.length && this.ps.size) { // 보이지 않는 곳에서만 다시 채운다. 사람이 많으면 더 많이
       const want = party.몬스터수배율[Math.min(this.ps.size, 6) - 1];
-      this.dead = this.dead.filter(d => { const g = field.무리[d.g]; if (d.at > this.t || [...this.ps.values()].some(p => Math.hypot(p.x - g.x, p.z - g.z) < 38)) return true;
+      this.dead = this.dead.filter(d => { const g = field.무리[d.g]; if (d.at > this.t || (!d.now && (this.t < d.at + 45 || [...this.ms.values()].some(m => m.st !== M.쓰러짐 && Math.hypot(m.x - g.x, m.z - g.z) < 30)) && [...this.ps.values()].some(p => Math.hypot(p.x - g.x, p.z - g.z) < 38))) return true;
         const live = [...this.ms.values()].filter(m => m.group === d.g).length; for (let i = live; i < Math.round(g.수 * (g.종류 === '고블린 대장' ? 1 : want)); i++) this.fromGroup(d.g); return false; }); }
     for (const d of [...this.drops]) { d.t += dt; if (d.t > 75) this.collect(d); }
     for (const p of this.ps.values()) this.rest(p, dt);
